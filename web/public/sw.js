@@ -1,5 +1,10 @@
-const CACHE_NAME = 'deems-todo-shell-v1';
-const SHELL_URLS = ['/', '/manifest.webmanifest', '/icon.svg'];
+const CACHE_NAME = 'deems-todo-shell-v2';
+const SHELL_URLS = [
+  '/',
+  '/manifest.webmanifest',
+  '/icon.svg',
+  '/sounds/pen-cross-out.mp3',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

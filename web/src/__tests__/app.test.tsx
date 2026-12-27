@@ -16,8 +16,10 @@ import {
   getLogicalToday,
 } from '../utils/dates';
 import {
+  PEN_SOUND_URL,
   getSoundEnabled,
   playPenCrossOutSound,
+  resetAudioForTest,
   setSoundEnabled,
 } from '../utils/sound';
 
@@ -447,72 +449,45 @@ describe('TaskEditModal & SettingsModal', () => {
 });
 
 describe('pen cross-out sound effect', () => {
-  it('synthesizes audio when enabled and respects mute preference', () => {
-    const startSpy = vi.fn();
-    const stopSpy = vi.fn();
-    const fakeParam = {
-      setValueAtTime: vi.fn(),
-      linearRampToValueAtTime: vi.fn(),
-      exponentialRampToValueAtTime: vi.fn(),
-    };
+  it('plays the bundled ballpoint MP3 when enabled and respects mute preference', () => {
+    const playSpy = vi.fn().mockResolvedValue(undefined);
+    let constructedUrl = '';
 
-    class FakeAudioContext {
-      state = 'running';
+    class FakeAudio {
+      preload = '';
+      volume = 1;
       currentTime = 0;
-      sampleRate = 44100;
-      destination = {};
-      resume = vi.fn().mockResolvedValue(undefined);
-      createBuffer = (_ch: number, len: number) => ({
-        getChannelData: () => new Float32Array(len),
-      });
-      createBufferSource = () => ({
-        buffer: null,
-        connect: vi.fn(),
-        start: startSpy,
-        stop: stopSpy,
-      });
-      createBiquadFilter = () => ({
-        type: 'bandpass',
-        frequency: fakeParam,
-        Q: fakeParam,
-        connect: vi.fn(),
-      });
-      createGain = () => ({
-        gain: fakeParam,
-        connect: vi.fn(),
-      });
-      createOscillator = () => ({
-        type: 'triangle',
-        frequency: fakeParam,
-        connect: vi.fn(),
-        start: startSpy,
-        stop: stopSpy,
-      });
+      play = playSpy;
+      constructor(url: string) {
+        constructedUrl = url;
+      }
     }
 
-    const orig = window.AudioContext;
-    (window as unknown as { AudioContext: typeof AudioContext }).AudioContext =
-      FakeAudioContext as unknown as typeof AudioContext;
+    const origAudio = window.Audio;
+    (window as unknown as { Audio: typeof Audio }).Audio =
+      FakeAudio as unknown as typeof Audio;
+    resetAudioForTest();
 
     try {
       setSoundEnabled(true);
       expect(getSoundEnabled()).toBe(true);
       expect(playPenCrossOutSound()).toBe(true);
-      expect(startSpy).toHaveBeenCalledTimes(2); // paper-grain stroke + nib tap
-      expect(stopSpy).toHaveBeenCalledTimes(2);
+      expect(constructedUrl).toBe(PEN_SOUND_URL);
+      expect(playSpy).toHaveBeenCalledTimes(1);
 
-      startSpy.mockClear();
+      playSpy.mockClear();
       setSoundEnabled(false);
       expect(getSoundEnabled()).toBe(false);
       expect(playPenCrossOutSound()).toBe(false);
-      expect(startSpy).not.toHaveBeenCalled();
+      expect(playSpy).not.toHaveBeenCalled();
 
       // Force preview plays even when muted
       expect(playPenCrossOutSound(true)).toBe(true);
-      expect(startSpy).toHaveBeenCalledTimes(2);
+      expect(playSpy).toHaveBeenCalledTimes(1);
     } finally {
       setSoundEnabled(true);
-      (window as unknown as { AudioContext: typeof AudioContext }).AudioContext = orig;
+      resetAudioForTest();
+      (window as unknown as { Audio: typeof Audio }).Audio = origAudio;
     }
   });
 });
