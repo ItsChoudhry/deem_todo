@@ -1,6 +1,6 @@
 # Deem's Todo
 
-A calm, mobile-first personal daily planner PWA backed by Rust (Axum + SQLite) and deployed behind `vps-proxy`.
+Todo app for my wife.
 
 ## Features
 - **True "Done Today" for Repeating Tasks**: Ticking a daily or repeating task moves it into today's **Done** column/section for the rest of the day (never staying in To Do marked `(Tomorrow)`), then starts fresh on its next scheduled day.
