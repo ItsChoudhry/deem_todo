@@ -20,7 +20,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { TaskEditModal } from './components/TaskEditModal';
 import { type AppView, TopBar } from './components/TopBar';
 import { WeekView } from './components/WeekView';
-import { addDays, getLogicalToday, startOfWeekMonday } from './utils/dates';
+import { addDays, getLogicalToday } from './utils/dates';
 
 const DEFAULT_SETTINGS: UserSettings = {
   dayResetHour: 4,
@@ -44,7 +44,7 @@ export function App() {
     getLogicalToday(DEFAULT_SETTINGS.dayResetHour)
   );
   const [weekStart, setWeekStart] = useState<string>(() =>
-    startOfWeekMonday(getLogicalToday(DEFAULT_SETTINGS.dayResetHour))
+    getLogicalToday(DEFAULT_SETTINGS.dayResetHour)
   );
 
   const [board, setBoard] = useState<DayBoardResponse | null>(null);
@@ -56,6 +56,7 @@ export function App() {
   const [editingTask, setEditingTask] = useState<TaskRecord | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   const showToast = useCallback((message: string, undo?: () => void) => {
     setToast({ message, undo });
@@ -96,7 +97,7 @@ export function App() {
           setSettings(u.settings);
           const logical = getLogicalToday(u.settings.dayResetHour);
           setViewDate(logical);
-          setWeekStart(startOfWeekMonday(logical));
+          setWeekStart(logical);
         }
       })
       .catch(() => {
@@ -114,6 +115,7 @@ export function App() {
   const refreshActiveView = useCallback(async () => {
     if (!user) return;
     setLoading(true);
+    setErrorBanner(null);
     try {
       if (activeView === 'day') {
         const res = await api.getDay(viewDate, today);
@@ -131,6 +133,10 @@ export function App() {
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         setUser(null);
+      } else {
+        setErrorBanner(
+          err instanceof Error ? err.message : 'Could not sync with server.'
+        );
       }
     } finally {
       setLoading(false);
@@ -171,7 +177,7 @@ export function App() {
       setSettings(s);
       const logical = getLogicalToday(s.dayResetHour);
       setViewDate(logical);
-      setWeekStart(startOfWeekMonday(logical));
+      setWeekStart(logical);
     } catch {
       // default settings are fine
     }
@@ -243,7 +249,7 @@ export function App() {
     if (next.dayResetHour !== undefined && next.dayResetHour !== prevReset) {
       const logical = getLogicalToday(saved.dayResetHour);
       setViewDate(logical);
-      setWeekStart(startOfWeekMonday(logical));
+      setWeekStart(logical);
     }
   }
 
@@ -279,12 +285,17 @@ export function App() {
         onChangeView={setActiveView}
         onGoToday={() => {
           setViewDate(today);
-          setWeekStart(startOfWeekMonday(today));
+          setWeekStart(today);
         }}
         onOpenSettings={() => setShowSettings(true)}
       />
 
       <main className="app-main">
+        {errorBanner && (
+          <div className="error-banner" role="alert">
+            {errorBanner}
+          </div>
+        )}
         {activeView === 'day' && (
           <DayBoard
             board={board}
@@ -306,6 +317,7 @@ export function App() {
             week={week}
             weekStart={weekStart}
             today={today}
+            loading={loading}
             defaultOneOffRollover={settings.defaultOneOffRollover}
             onChangeWeekStart={setWeekStart}
             onOpenDay={(date) => {
@@ -314,6 +326,7 @@ export function App() {
             }}
             onQuickAdd={handleCreateTask}
             onToggleComplete={handleToggleComplete}
+            onEditTask={(t) => setEditingTask(t)}
           />
         )}
 
@@ -321,6 +334,8 @@ export function App() {
           <RoutinesView
             routines={routines}
             today={today}
+            defaultOneOffRollover={settings.defaultOneOffRollover}
+            onCreateRoutine={handleCreateTask}
             onEditTask={(t) => setEditingTask(t)}
             onToggleArchive={handleToggleArchive}
           />

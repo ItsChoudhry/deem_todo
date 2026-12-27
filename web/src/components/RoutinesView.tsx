@@ -1,13 +1,16 @@
-import type { RoutineSummary, TaskRecord } from '../api/types';
+import type { CreateTaskPayload, RoutineSummary, TaskRecord } from '../api/types';
 import {
   formatRecurrenceLabel,
   formatRelativeDayLabel,
   formatShortDate,
 } from '../utils/dates';
+import { TaskComposer } from './TaskComposer';
 
 interface RoutinesViewProps {
   routines: RoutineSummary[];
   today: string;
+  defaultOneOffRollover: boolean;
+  onCreateRoutine: (payload: CreateTaskPayload) => Promise<void>;
   onEditTask: (task: TaskRecord) => void;
   onToggleArchive: (task: TaskRecord) => Promise<void>;
 }
@@ -15,6 +18,8 @@ interface RoutinesViewProps {
 export function RoutinesView({
   routines,
   today,
+  defaultOneOffRollover,
+  onCreateRoutine,
   onEditTask,
   onToggleArchive,
 }: RoutinesViewProps) {
@@ -23,18 +28,33 @@ export function RoutinesView({
 
   return (
     <div>
+      <div style={{ marginBottom: 16 }}>
+        <div className="day-eyebrow">Repeating Tasks</div>
+        <h1 className="day-heading">Routines</h1>
+        <p className="section-sub" style={{ margin: '4px 0 0' }}>
+          Manage all your daily habits, weekly schedules, monthly bills, and household chores in one place. Pause a routine anytime without losing past history.
+        </p>
+      </div>
+
+      <TaskComposer
+        viewDate={today}
+        today={today}
+        defaultOneOffRollover={defaultOneOffRollover}
+        lockKind="repeating"
+        placeholder="Add a new daily habit or repeating chore…"
+        onCreate={onCreateRoutine}
+      />
+
       <section className="section-card">
-        <h1 className="section-heading">Active Routines</h1>
+        <h2 className="section-heading">Active Routines ({active.length})</h2>
         <p className="section-sub">
-          Daily habits and recurring chores. Each one moves to Done when you tick it and resets fresh on its next day.
+          Each routine moves cleanly to Done when ticked on a day, then resets fresh on its next scheduled day.
         </p>
 
         {active.length === 0 ? (
           <div className="empty-state">
             <h3>No repeating tasks yet</h3>
-            <p>
-              Switch the composer to <strong>Repeating</strong> on the Today tab to add a daily habit or household chore.
-            </p>
+            <p>Add a daily habit or repeating chore above to start building your rhythm.</p>
           </div>
         ) : (
           <div className="routine-list">
@@ -85,7 +105,15 @@ export function RoutinesView({
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 12,
+                      flexWrap: 'wrap',
+                    }}
+                  >
                     <div className="dots-row" aria-label="Last 14 days">
                       {r.dots.map((dot) => (
                         <span
@@ -110,9 +138,9 @@ export function RoutinesView({
 
       {paused.length > 0 && (
         <section className="section-card">
-          <h2 className="section-heading">Paused Routines</h2>
+          <h2 className="section-heading">Paused Routines ({paused.length})</h2>
           <p className="section-sub">
-            Hidden from Today while keeping their past completions in your History logbook.
+            Hidden from Today and Week while keeping their past completions in your History logbook.
           </p>
           <div className="routine-list">
             {paused.map((r) => (

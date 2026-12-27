@@ -6,6 +6,9 @@ interface TaskComposerProps {
   viewDate: string;
   today: string;
   defaultOneOffRollover: boolean;
+  initialKind?: TaskKind;
+  lockKind?: TaskKind;
+  placeholder?: string;
   onCreate: (payload: CreateTaskPayload) => Promise<void>;
 }
 
@@ -23,19 +26,25 @@ export function TaskComposer({
   viewDate,
   today,
   defaultOneOffRollover,
+  initialKind = 'one_off',
+  lockKind,
+  placeholder,
   onCreate,
 }: TaskComposerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const startingKind = lockKind ?? initialKind;
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
   const [showNotes, setShowNotes] = useState(false);
-  const [kind, setKind] = useState<TaskKind>('one_off');
+  const [kind, setKind] = useState<TaskKind>(startingKind);
   const [scheduledDate, setScheduledDate] = useState(viewDate);
   const [recurrenceType, setRecurrenceType] = useState<RecurrenceType>('daily');
   const [interval, setInterval] = useState(3);
   const [selectedDays, setSelectedDays] = useState<number[]>([1, 3, 5]);
   const [monthDay, setMonthDay] = useState(() => parseIsoDate(viewDate).getDate());
-  const [rollover, setRollover] = useState(defaultOneOffRollover);
+  const [rollover, setRollover] = useState(
+    startingKind === 'one_off' ? defaultOneOffRollover : false
+  );
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -50,6 +59,7 @@ export function TaskComposer({
   }, [defaultOneOffRollover, kind]);
 
   useEffect(() => {
+    if (lockKind) return;
     function onKeyDown(e: KeyboardEvent) {
       if (
         e.key.toLowerCase() === 'n' &&
@@ -66,9 +76,10 @@ export function TaskComposer({
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [lockKind]);
 
   function switchKind(nextKind: TaskKind) {
+    if (lockKind) return;
     setKind(nextKind);
     if (nextKind === 'one_off') {
       setRollover(defaultOneOffRollover);
@@ -81,8 +92,6 @@ export function TaskComposer({
     setRecurrenceType(next);
     if (next === 'after_completion') {
       setRollover(true);
-    } else if (next === 'daily') {
-      setRollover(false);
     } else {
       setRollover(false);
     }
@@ -134,8 +143,7 @@ export function TaskComposer({
     }
   }
 
-  const showRolloverToggle =
-    kind === 'one_off' || recurrenceType !== 'daily';
+  const showRolloverToggle = kind === 'one_off' || recurrenceType !== 'daily';
 
   return (
     <form className="composer-card" onSubmit={handleSubmit}>
@@ -144,8 +152,11 @@ export function TaskComposer({
           ref={inputRef}
           className="composer-input"
           type="text"
-          placeholder={`Add a task for ${formatRelativeDayLabel(viewDate, today)}…`}
-          aria-label="New task title"
+          placeholder={
+            placeholder ??
+            `Add a task for ${formatRelativeDayLabel(viewDate, today)}…`
+          }
+          aria-label={lockKind === 'repeating' ? 'New routine title' : 'New task title'}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           maxLength={200}
@@ -155,27 +166,29 @@ export function TaskComposer({
           className="primary-btn"
           disabled={!title.trim() || busy}
         >
-          {busy ? 'Adding…' : 'Add'}
+          {busy ? 'Adding…' : lockKind === 'repeating' ? 'Add Routine' : 'Add'}
         </button>
       </div>
 
       <div className="composer-controls">
-        <div className="kind-switch" role="group" aria-label="Task type">
-          <button
-            type="button"
-            className={kind === 'one_off' ? 'active' : ''}
-            onClick={() => switchKind('one_off')}
-          >
-            One-off
-          </button>
-          <button
-            type="button"
-            className={kind === 'repeating' ? 'active' : ''}
-            onClick={() => switchKind('repeating')}
-          >
-            Repeating
-          </button>
-        </div>
+        {!lockKind && (
+          <div className="kind-switch" role="group" aria-label="Task type">
+            <button
+              type="button"
+              className={kind === 'one_off' ? 'active' : ''}
+              onClick={() => switchKind('one_off')}
+            >
+              One-off
+            </button>
+            <button
+              type="button"
+              className={kind === 'repeating' ? 'active' : ''}
+              onClick={() => switchKind('repeating')}
+            >
+              Repeating
+            </button>
+          </div>
+        )}
 
         {kind === 'one_off' ? (
           <input
@@ -222,7 +235,15 @@ export function TaskComposer({
 
             {(recurrenceType === 'every_n_days' ||
               recurrenceType === 'after_completion') && (
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: '0.82rem',
+                  color: 'var(--ink-muted)',
+                }}
+              >
                 <span>Every</span>
                 <input
                   type="number"
@@ -241,7 +262,15 @@ export function TaskComposer({
             )}
 
             {recurrenceType === 'monthly_day' && (
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: '0.82rem',
+                  color: 'var(--ink-muted)',
+                }}
+              >
                 <span>Day</span>
                 <input
                   type="number"

@@ -20,4 +20,17 @@ cargo run -p todo-server
 npm --prefix web run dev
 ```
 
+## Running Tests
+
+```bash
+# Rust scheduler & API integration tests
+cargo test --workspace --locked
+
+# Frontend Vitest component & date-helper tests
+npm --prefix web test
+
+# Full end-to-end Playwright browser suite (Auth, Day, Week, Routines, History, Settings)
+npm --prefix web run build && cargo build -p todo-server && node scripts/e2e.mjs
+```
+
 See [docs/deploy-vps.md](docs/deploy-vps.md) for VPS deployment behind `vps-proxy`.
