@@ -1,0 +1,10 @@
+target
+data
+web/node_modules
+web/dist
+.git
+.jj
+.env
+*.db
+*.db-wal
+*.db-shm

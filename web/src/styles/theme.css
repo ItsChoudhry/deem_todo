@@ -1,0 +1,96 @@
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+
+  --bg-canvas: #FAF7F2;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F2ECE1;
+  --bg-subtle-hover: #EAE2D3;
+  --bg-done: #F3F7F4;
+  --border: #E6DDD0;
+  --border-strong: #D4C8B6;
+
+  --ink: #2B2825;
+  --ink-muted: #6F665C;
+  --ink-faint: #A1978A;
+
+  --sage: #4F7768;
+  --sage-hover: #3E6254;
+  --sage-soft: #E2EFE9;
+  --sage-ink: #2F5244;
+
+  --terracotta: #C27455;
+  --terracotta-soft: #F9EBE4;
+  --terracotta-ink: #8E4B30;
+
+  --danger: #B84A42;
+  --danger-soft: #FCECEB;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 1px 2px rgba(43, 40, 37, 0.05);
+  --shadow-md: 0 8px 28px rgba(43, 40, 37, 0.08);
+  --shadow-lg: 0 18px 48px rgba(43, 40, 37, 0.14);
+}
+
+[data-theme='dark'] {
+  --bg-canvas: #181614;
+  --bg-surface: #221F1C;
+  --bg-subtle: #2C2824;
+  --bg-subtle-hover: #36312C;
+  --bg-done: #1D2520;
+  --border: #38322C;
+  --border-strong: #4A433A;
+
+  --ink: #F2ECE3;
+  --ink-muted: #ADA397;
+  --ink-faint: #786F65;
+
+  --sage: #7DA894;
+  --sage-hover: #91BAA7;
+  --sage-soft: rgba(125, 168, 148, 0.16);
+  --sage-ink: #A7CEBC;
+
+  --terracotta: #DC8E6E;
+  --terracotta-soft: rgba(220, 142, 110, 0.16);
+  --terracotta-ink: #EBB096;
+
+  --danger: #E0756D;
+  --danger-soft: rgba(224, 117, 109, 0.16);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.22);
+  --shadow-md: 0 8px 28px rgba(0, 0, 0, 0.32);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.48);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg-canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.45;
+  min-height: 100%;
+}
+
+button, input, textarea, select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+}

@@ -1,0 +1,35 @@
+services:
+  app:
+    image: ${APP_IMAGE:-ghcr.io/itschoudhry/deem_todo:latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: deems-todo-app
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      BIND_ADDR: 0.0.0.0:8080
+      DATABASE_PATH: /data/todo.db
+      STATIC_DIR: /app/public
+      COOKIE_SECURE: auto
+    volumes:
+      - todo_data:/data
+    networks:
+      - default
+      - proxy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  todo_data:
+
+networks:
+  proxy:
+    external: true
+    name: proxy
