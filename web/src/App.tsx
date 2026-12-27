@@ -21,6 +21,7 @@ import { TaskEditModal } from './components/TaskEditModal';
 import { type AppView, TopBar } from './components/TopBar';
 import { WeekView } from './components/WeekView';
 import { addDays, getLogicalToday } from './utils/dates';
+import { playPenCrossOutSound } from './utils/sound';
 
 const DEFAULT_SETTINGS: UserSettings = {
   dayResetHour: 4,
@@ -194,6 +195,8 @@ export function App() {
       await refreshActiveView();
       showToast(`Moved "${task.title}" back to To Do`);
     } else {
+      // Play synchronously inside the user tap/click gesture for iOS Safari & Chrome support
+      playPenCrossOutSound();
       await api.completeTask(task.id, targetDate);
       await refreshActiveView();
       showToast(`"${task.title}" moved to Done`, async () => {

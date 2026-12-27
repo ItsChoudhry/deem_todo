@@ -15,6 +15,11 @@ import {
   formatRolloverBadge,
   getLogicalToday,
 } from '../utils/dates';
+import {
+  getSoundEnabled,
+  playPenCrossOutSound,
+  setSoundEnabled,
+} from '../utils/sound';
 
 function makeDayTask(overrides: Partial<DayTaskItem> = {}): DayTaskItem {
   return {
@@ -111,6 +116,8 @@ describe('TaskComposer rollover & repeating controls', () => {
       target: { value: 'Water plants' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Repeating' }));
+    expect(screen.getByRole('option', { name: 'Every X days' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'X days after done' })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Repeat cadence'), {
       target: { value: 'after_completion' },
     });
@@ -436,5 +443,76 @@ describe('TaskEditModal & SettingsModal', () => {
       target: { value: '2' },
     });
     expect(onUpdateSettings).toHaveBeenCalledWith({ dayResetHour: 2 });
+  });
+});
+
+describe('pen cross-out sound effect', () => {
+  it('synthesizes audio when enabled and respects mute preference', () => {
+    const startSpy = vi.fn();
+    const stopSpy = vi.fn();
+    const fakeParam = {
+      setValueAtTime: vi.fn(),
+      linearRampToValueAtTime: vi.fn(),
+      exponentialRampToValueAtTime: vi.fn(),
+    };
+
+    class FakeAudioContext {
+      state = 'running';
+      currentTime = 0;
+      sampleRate = 44100;
+      destination = {};
+      resume = vi.fn().mockResolvedValue(undefined);
+      createBuffer = (_ch: number, len: number) => ({
+        getChannelData: () => new Float32Array(len),
+      });
+      createBufferSource = () => ({
+        buffer: null,
+        connect: vi.fn(),
+        start: startSpy,
+        stop: stopSpy,
+      });
+      createBiquadFilter = () => ({
+        type: 'bandpass',
+        frequency: fakeParam,
+        Q: fakeParam,
+        connect: vi.fn(),
+      });
+      createGain = () => ({
+        gain: fakeParam,
+        connect: vi.fn(),
+      });
+      createOscillator = () => ({
+        type: 'triangle',
+        frequency: fakeParam,
+        connect: vi.fn(),
+        start: startSpy,
+        stop: stopSpy,
+      });
+    }
+
+    const orig = window.AudioContext;
+    (window as unknown as { AudioContext: typeof AudioContext }).AudioContext =
+      FakeAudioContext as unknown as typeof AudioContext;
+
+    try {
+      setSoundEnabled(true);
+      expect(getSoundEnabled()).toBe(true);
+      expect(playPenCrossOutSound()).toBe(true);
+      expect(startSpy).toHaveBeenCalledTimes(2); // paper-grain stroke + nib tap
+      expect(stopSpy).toHaveBeenCalledTimes(2);
+
+      startSpy.mockClear();
+      setSoundEnabled(false);
+      expect(getSoundEnabled()).toBe(false);
+      expect(playPenCrossOutSound()).toBe(false);
+      expect(startSpy).not.toHaveBeenCalled();
+
+      // Force preview plays even when muted
+      expect(playPenCrossOutSound(true)).toBe(true);
+      expect(startSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      setSoundEnabled(true);
+      (window as unknown as { AudioContext: typeof AudioContext }).AudioContext = orig;
+    }
   });
 });

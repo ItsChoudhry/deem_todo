@@ -211,9 +211,9 @@ export function TaskComposer({
               <option value="daily">Every day</option>
               <option value="weekdays">Weekdays (Mon–Fri)</option>
               <option value="specific_days">Pick days of week</option>
-              <option value="every_n_days">Every N days</option>
+              <option value="every_n_days">Every X days</option>
               <option value="monthly_day">Monthly</option>
-              <option value="after_completion">N days after done</option>
+              <option value="after_completion">X days after done</option>
             </select>
 
             {recurrenceType === 'specific_days' && (
